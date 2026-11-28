@@ -1,0 +1,78 @@
+# ==========================================
+# 1. Project Data & Trained Models
+# ==========================================
+# Ignore raw and processed yfinance data (regenerated via src/ingest.py)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Optional: Uncomment the line below if you do NOT want to commit Power BI export CSVs
+# data/exports/*
+
+# Ignore serialized ML models & scalers
+models/*.pkl
+models/*.joblib
+models/*.json
+!models/.gitkeep
+
+# ==========================================
+# 2. Python & Conda Environments
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# ==========================================
+# 3. Jupyter Notebooks & Testing
+# ==========================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# 4. Secrets & Local Config Overrides
+# ==========================================
+.env
+.env.local
+*.key
+*.pem
+
+# ==========================================
+# 5. VS Code, Power BI & OS Files
+# ==========================================
+# VS Code local workspace settings (remove if you want to share launch/settings)
+.vscode/
+
+# Power BI temporary backup/lock files (keeps the main .pbix tracked)
+*.pbix.bak
+~$*.pbix
+
+# Windows & macOS system files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

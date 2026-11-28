@@ -1,0 +1,33 @@
+data:
+  start_date: "2015-01-01"
+  end_date: null                # null pulls through the latest market close
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  exports_dir: "data/exports"
+
+universe:
+  # Liquid large-cap equities + sector/index ETFs for swing setups
+  tickers:
+    - "AAPL"
+    - "MSFT"
+    - "NVDA"
+    - "AMZN"
+    - "META"
+    - "GOOGL"
+    - "AMD"
+    - "JPM"
+    - "XOM"
+    - "UNH"
+    - "SPY"
+    - "QQQ"
+    - "IWM"
+  # Market context benchmarks used for relative strength & regime features
+  benchmarks:
+    - "^GSPC"
+    - "^IXIC"
+    - "^VIX"
+
+swing_target:
+  horizon_days: 5               # Forward holding window in trading days
+  take_profit_pct: 0.025        # +2.5% upside threshold
+  stop_loss_pct: -0.015         # -1.5% downside stop threshold
