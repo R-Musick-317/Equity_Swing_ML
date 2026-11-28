@@ -18,13 +18,73 @@ Build a disciplined, leak-free classification pipeline that predicts whether a s
 
 ## Architecture & Pipeline Flow
 
-1. **Ingestion (`src/ingest.py`):** Fetches adjusted daily OHLCV data for target equities and market context tickers (`^GSPC`, `^IXIC`, `^VIX`) via `yfinance`, caching locally in Parquet format.
-2. **Feature Engineering (`src/features.py`):** Computes strictly backward-looking technical, momentum, volatility, and relative-strength features (e.g., RSI, ATR-normalized distance from moving averages, volume z-scores, and benchmark relative strength).
-3. **Target Labeling (`src/targets.py`):** Generates forward-looking swing labels using triple-barrier or fixed-horizon return thresholds.
-4. **Model Training (`src/train.py`):** Trains tree-based and linear classifiers (`scikit-learn` / `XGBoost`) using expanding or rolling `TimeSeriesSplit` walk-forward validation.
-5. **Backtesting (`src/backtest.py`):** Simulates trade execution on out-of-sample predictions, incorporating slippage/commissions and computing Win Rate, Profit Factor, CAGR, Sharpe Ratio, and Max Drawdown.
-6. **Live Scoring & BI Export (`src/predict.py`):** Scores the latest market close and outputs clean tables to `data/exports/` for Power BI consumption.
+```mermaid
+flowchart TD
+    %% Styling
+    classDef config fill:#f3f4f6,stroke:#4b5563,stroke-width:2px,color:#111827
+    classDef data fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0c4a6e
+    classDef script fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
+    classDef ml fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95
+    classDef output fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+    classDef test fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
 
+    %% Configuration & External Data
+    CFG[("config/config.yaml<br/>Tickers, Windows, Thresholds")]:::config
+    YF(("yfinance API<br/>Daily Adjusted OHLCV<br/>+ ^GSPC, ^IXIC, ^VIX")):::data
+
+    %% Phase 1: Ingestion
+    subgraph P1 ["1. Data Ingestion Layer"]
+        ING["src/ingest.py<br/>Fetch, Standardize & Cache"]:::script
+        RAW[("data/raw/*.parquet<br/>Immutable Daily OHLCV")]:::data
+        YF --> ING
+        CFG -.-> ING
+        ING --> RAW
+    end
+
+    %% Phase 2: Feature & Target Engineering
+    subgraph P2 ["2. Feature & Target Engineering"]
+        FEAT["src/features.py<br/>Backward-Looking Features:<br/>RSI, ATR-Dist, Vol Z-Score, Rel Strength"]:::script
+        TARG["src/targets.py<br/>Forward Triple-Barrier Labels:<br/>+2.5% TP vs -1.5% SL (5-Day Horizon)"]:::script
+        TEST["tests/test_no_leakage.py<br/>Unit Test: Zero Lookahead Bias"]:::test
+        PROC[("data/processed/<br/>Feature Matrix & Labels")]:::data
+
+        RAW --> FEAT
+        RAW --> TARG
+        CFG -.-> FEAT
+        CFG -.-> TARG
+        FEAT --- TEST
+        FEAT --> PROC
+        TARG --> PROC
+    end
+
+    %% Phase 3: Modeling & Validation
+    subgraph P3 ["3. Model Training & Validation"]
+        TRAIN["src/train.py<br/>Walk-Forward TimeSeriesSplit<br/>Logistic Regression / Random Forest / XGBoost"]:::ml
+        MOD[("models/*.joblib<br/>Trained Classifiers & Scalers")]:::ml
+
+        PROC --> TRAIN
+        TRAIN --> MOD
+    end
+
+    %% Phase 4: Backtesting & Evaluation
+    subgraph P4 ["4. Simulation & Evaluation"]
+        BT["src/backtest.py<br/>Out-of-Sample Execution + Slippage/Fees<br/>Metrics: Sharpe, Max DD, Win Rate vs SPY"]:::ml
+        TRAIN -->|OOS Predictions| BT
+    end
+
+    %% Phase 5: Daily Scoring & BI Reporting
+    subgraph P5 ["5. Daily Scoring & Power BI Reporting"]
+        PRED["src/predict.py<br/>End-of-Day Live Setup Scoring"]:::script
+        EXP[("data/exports/*.csv<br/>Signals, Probabilities & Equity Curve")]:::output
+        PBI["powerbi/Equity_Swing_Dashboard.pbix<br/>Visual Performance & Signal Tracking"]:::output
+
+        RAW -->|Latest Market Close| PRED
+        MOD --> PRED
+        PRED --> EXP
+        BT --> EXP
+        EXP --> PBI
+    end
+```
 ---
 
 ## Tech Stack
